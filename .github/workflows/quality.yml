@@ -18,7 +18,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: '8.3'
           coverage: none
 
       - name: Check PHP and template syntax
@@ -48,5 +48,9 @@ jobs:
           declared_version="$(sed -n "s/.*private const VERSION = '\([^']*\)'.*/\1/p" PottsMemberHelp.php)"
           latest_version="$(tr -d '\r\n' < latest-version.txt)"
           test -n "$declared_version"
-          test "$declared_version" = "$latest_version"
+          if [[ -f .github/release-request.json ]]; then
+            test "$declared_version" = "$(jq -er .version .github/release-request.json)"
+          else
+            test "$declared_version" = "$latest_version"
+          fi
           test "$(find resources/screenshots -maxdepth 1 -type f -name '*.webp' | wc -l)" -eq 12
