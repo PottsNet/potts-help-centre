@@ -13,6 +13,10 @@
 /** @var \Illuminate\Support\Collection<int,object> $attentionArticles */
 /** @var array{enabled:bool,visitors:bool,members:bool,individual:bool,family:bool,forms:bool,new_tab:bool} $contextualSettings */
 /** @var array<string,int> $languageCounts */
+/** @var array{subject:string,body:string} $welcomeSettings */
+/** @var \Illuminate\Support\Collection<int,object> $welcomeUsers */
+/** @var bool $mailConfigured */
+/** @var \Fisharebest\Webtrees\Contracts\UserInterface $welcomeTestRecipient */
 $requirementsFor = static function (object $article): array {
     $raw = trim((string) ($article->requires_modules ?? ''));
     return $raw === '' ? [] : array_values(array_filter(array_map('trim', explode(',', $raw))));
@@ -117,6 +121,173 @@ $requirementsFor = static function (object $article): array {
             </div>
             <button class="btn btn-primary mt-3" type="submit"><?= e(\Fisharebest\Webtrees\I18N::translate('Save contextual help settings')) ?></button>
         </form>
+    </div>
+</div>
+
+
+<div class="card mb-4 pmh-welcome-card">
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+            <div>
+                <h2 class="h5 mb-2"><?= e(\Fisharebest\Webtrees\I18N::translate('New member welcome email')) ?></h2>
+                <p class="mb-1"><?= e(\Fisharebest\Webtrees\I18N::translate('Send a friendly introduction to a new or existing member using the email system already configured in webtrees.')) ?></p>
+                <p class="text-muted small mb-0"><?= e(\Fisharebest\Webtrees\I18N::translate('For new accounts, leave “Approved by administrator” unticked in webtrees, then use “Approve & send welcome” here. The Help Centre will verify and approve the account directly and send only your custom welcome email.')) ?></p>
+            </div>
+            <span class="badge <?= $mailConfigured ? 'text-bg-success' : 'text-bg-warning' ?> fs-6">
+                <?= e($mailConfigured ? \Fisharebest\Webtrees\I18N::translate('Email ready') : \Fisharebest\Webtrees\I18N::translate('Email not configured')) ?>
+            </span>
+        </div>
+
+        <?php if (!$mailConfigured) : ?>
+            <div class="alert alert-warning mb-4" role="alert">
+                <?= e(\Fisharebest\Webtrees\I18N::translate('Configure email in the webtrees control panel before using the welcome-email sender. The template can still be edited and saved now.')) ?>
+            </div>
+        <?php endif ?>
+
+        <div class="row g-4">
+            <div class="col-xl-7">
+                <h3 class="h6 mb-3"><?= e(\Fisharebest\Webtrees\I18N::translate('Welcome email template')) ?></h3>
+                <form method="post" action="<?= e(route('module', ['module' => $moduleName, 'action' => 'AdminWelcomeSettings', 'tree' => $tree->name()])) ?>">
+                    <?= csrf_field() ?>
+                    <div class="mb-3">
+                        <label class="form-label" for="pmh-welcome-subject"><?= e(\Fisharebest\Webtrees\I18N::translate('Subject')) ?></label>
+                        <input class="form-control" id="pmh-welcome-subject" name="welcome_subject" value="<?= e($welcomeSettings['subject']) ?>" maxlength="180">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="pmh-welcome-body"><?= e(\Fisharebest\Webtrees\I18N::translate('Message')) ?></label>
+                        <textarea class="form-control" id="pmh-welcome-body" name="welcome_body" rows="12"><?= e($welcomeSettings['body']) ?></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-text mb-2"><?= e(\Fisharebest\Webtrees\I18N::translate('You can use these placeholders. They are replaced separately for each recipient.')) ?></div>
+                        <div class="d-flex flex-wrap gap-2 pmh-token-list">
+                            <?php foreach (['{first_name}', '{name}', '{username}', '{email}', '{tree}', '{role}', '{admin_name}', '{login_url}', '{help_url}', '{password_reset_url}', '{tree_url}'] as $token) : ?>
+                                <code><?= e($token) ?></code>
+                            <?php endforeach ?>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" type="submit"><?= e(\Fisharebest\Webtrees\I18N::translate('Save welcome email')) ?></button>
+                </form>
+
+                <form method="post" class="mt-3" action="<?= e(route('module', ['module' => $moduleName, 'action' => 'AdminWelcomeTest', 'tree' => $tree->name()])) ?>">
+                    <?= csrf_field() ?>
+                    <button class="btn btn-outline-secondary" type="submit" <?= $mailConfigured ? '' : 'disabled' ?>><?= e(\Fisharebest\Webtrees\I18N::translate('Send test to me')) ?></button>
+                    <span class="text-muted small ms-2"><?= e($welcomeTestRecipient->email()) ?></span>
+                </form>
+            </div>
+
+            <div class="col-xl-5">
+                <div class="pmh-welcome-preview h-100">
+                    <div class="pmh-welcome-preview-header">
+                        <small><?= e(\Fisharebest\Webtrees\I18N::translate('EMAIL PREVIEW')) ?></small>
+                        <strong><?= e(str_replace('{tree}', $tree->title(), $welcomeSettings['subject'])) ?></strong>
+                    </div>
+                    <div class="pmh-welcome-preview-body">
+                        <?php
+                        $previewText = str_replace(
+                            ['{first_name}', '{name}', '{username}', '{email}', '{tree}', '{role}', '{admin_name}', '{login_url}', '{help_url}', '{password_reset_url}', '{tree_url}'],
+                            [\Fisharebest\Webtrees\I18N::translate('Member'), \Fisharebest\Webtrees\I18N::translate('Example Member'), 'example', 'member@example.com', $tree->title(), \Fisharebest\Webtrees\I18N::translate('Member'), $welcomeTestRecipient->realName(), \Fisharebest\Webtrees\I18N::translate('[sign-in link]'), \Fisharebest\Webtrees\I18N::translate('[Help Centre link]'), \Fisharebest\Webtrees\I18N::translate('[password link]'), \Fisharebest\Webtrees\I18N::translate('[family tree link]')],
+                            $welcomeSettings['body']
+                        );
+                        ?>
+                        <div class="small"><?= nl2br(e($previewText)) ?></div>
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <span class="btn btn-sm btn-primary disabled" aria-disabled="true"><?= e(\Fisharebest\Webtrees\I18N::translate('Sign in to the family tree')) ?></span>
+                            <span class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true"><?= e(\Fisharebest\Webtrees\I18N::translate('Open the Help Centre')) ?></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <hr class="my-4">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+            <div>
+                <h3 class="h6 mb-1"><?= e(\Fisharebest\Webtrees\I18N::translate('Tree members')) ?></h3>
+                <p class="text-muted small mb-0"><?= e(\Fisharebest\Webtrees\I18N::translate('Newest accounts are shown first. For a new unapproved account, “Approve & send welcome” verifies the email, approves the account and sends your custom message without triggering the standard webtrees approval email.')) ?></p>
+            </div>
+            <span class="badge text-bg-secondary"><?= e((string) $welcomeUsers->count()) ?> <?= e(\Fisharebest\Webtrees\I18N::translate('members')) ?></span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0 pmh-welcome-users">
+                <thead>
+                    <tr>
+                        <th><?= e(\Fisharebest\Webtrees\I18N::translate('Member')) ?></th>
+                        <th><?= e(\Fisharebest\Webtrees\I18N::translate('Access')) ?></th>
+                        <th><?= e(\Fisharebest\Webtrees\I18N::translate('Account')) ?></th>
+                        <th><?= e(\Fisharebest\Webtrees\I18N::translate('Welcome status')) ?></th>
+                        <th class="text-end"><?= e(\Fisharebest\Webtrees\I18N::translate('Action')) ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($welcomeUsers as $welcomeUser) : ?>
+                        <tr>
+                            <td>
+                                <strong><?= e($welcomeUser->name) ?></strong><br>
+                                <small class="text-muted"><?= e($welcomeUser->username) ?> · <?= e($welcomeUser->email) ?></small>
+                            </td>
+                            <td><span class="badge text-bg-secondary"><?= e($welcomeUser->role) ?></span></td>
+                            <td>
+                                <?php if ($welcomeUser->approved) : ?>
+                                    <span class="badge text-bg-success"><?= e(\Fisharebest\Webtrees\I18N::translate('Approved')) ?></span>
+                                <?php else : ?>
+                                    <span class="badge text-bg-warning"><?= e(\Fisharebest\Webtrees\I18N::translate('Awaiting approval')) ?></span>
+                                <?php endif ?>
+                                <?php if (!$welcomeUser->verified) : ?>
+                                    <span class="badge text-bg-light border text-dark"><?= e(\Fisharebest\Webtrees\I18N::translate('Email unverified')) ?></span>
+                                <?php endif ?>
+                            </td>
+                            <td>
+                                <?php if ($welcomeUser->last_sent > 0 && $welcomeUser->welcome_status === 'recorded') : ?>
+                                    <strong><?= e(\Fisharebest\Webtrees\I18N::translate('Already welcomed')) ?></strong><br>
+                                    <small class="text-muted"><?= e(date('j M Y, g:i a', $welcomeUser->last_sent)) ?></small><br>
+                                    <small class="text-muted"><?= e(\Fisharebest\Webtrees\I18N::translate('Recorded only — no Help Centre email sent')) ?></small>
+                                <?php elseif ($welcomeUser->last_sent > 0) : ?>
+                                    <strong><?= e(\Fisharebest\Webtrees\I18N::translate('Sent by Help Centre')) ?></strong><br>
+                                    <small class="text-muted"><?= e(date('j M Y, g:i a', $welcomeUser->last_sent)) ?></small>
+                                <?php else : ?>
+                                    <span class="text-muted"><?= e(\Fisharebest\Webtrees\I18N::translate('Not recorded yet')) ?></span>
+                                <?php endif ?>
+                            </td>
+                            <td class="text-end">
+                                <div class="d-flex flex-wrap justify-content-end gap-2">
+                                    <form method="post" action="<?= e(route('module', ['module' => $moduleName, 'action' => 'AdminWelcomeSend', 'tree' => $tree->name()])) ?>">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="user_id" value="<?= e((string) $welcomeUser->id) ?>">
+                                        <button class="btn btn-sm <?= $welcomeUser->last_sent > 0 ? 'btn-outline-primary' : 'btn-primary' ?>" type="submit" <?= $mailConfigured ? '' : 'disabled' ?>>
+                                            <?php if (!$welcomeUser->approved) : ?>
+                                                <?= e(\Fisharebest\Webtrees\I18N::translate('Approve & send welcome')) ?>
+                                            <?php elseif (!$welcomeUser->verified && $welcomeUser->last_sent === 0) : ?>
+                                                <?= e(\Fisharebest\Webtrees\I18N::translate('Verify & send welcome')) ?>
+                                            <?php elseif ($welcomeUser->welcome_status === 'recorded') : ?>
+                                                <?= e(\Fisharebest\Webtrees\I18N::translate('Send welcome email')) ?>
+                                            <?php elseif ($welcomeUser->last_sent > 0) : ?>
+                                                <?= e(\Fisharebest\Webtrees\I18N::translate('Resend welcome')) ?>
+                                            <?php else : ?>
+                                                <?= e(\Fisharebest\Webtrees\I18N::translate('Send welcome')) ?>
+                                            <?php endif ?>
+                                        </button>
+                                    </form>
+                                    <?php if ($welcomeUser->last_sent === 0) : ?>
+                                        <form method="post" action="<?= e(route('module', ['module' => $moduleName, 'action' => 'AdminWelcomeMark', 'tree' => $tree->name()])) ?>">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="user_id" value="<?= e((string) $welcomeUser->id) ?>">
+                                            <button class="btn btn-sm btn-outline-secondary" type="submit">
+                                                <?= e(\Fisharebest\Webtrees\I18N::translate('Mark as already welcomed')) ?>
+                                            </button>
+                                        </form>
+                                    <?php endif ?>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach ?>
+                    <?php if ($welcomeUsers->isEmpty()) : ?>
+                        <tr><td colspan="5" class="text-muted py-3"><?= e(\Fisharebest\Webtrees\I18N::translate('No registered members are assigned to this tree.')) ?></td></tr>
+                    <?php endif ?>
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 

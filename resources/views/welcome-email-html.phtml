@@ -1,0 +1,67 @@
+<?php
+/** @var string $body */
+/** @var string $treeTitle */
+/** @var string $username */
+/** @var string $role */
+/** @var string $loginUrl */
+/** @var string $helpUrl */
+/** @var string $passwordResetUrl */
+/** @var string $treeUrl */
+?>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= e($treeTitle) ?></title>
+</head>
+<body style="margin:0;padding:0;background:#f5f3ee;color:#2b2b2b;font-family:Arial,Helvetica,sans-serif;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f5f3ee;padding:24px 12px;">
+    <tr>
+        <td align="center">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:680px;background:#ffffff;border:1px solid #ded9cf;border-radius:14px;overflow:hidden;">
+                <tr>
+                    <td style="padding:28px 32px;background:#2f5440;color:#ffffff;">
+                        <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.82;margin-bottom:7px;">Family history</div>
+                        <div style="font-size:28px;line-height:1.25;font-weight:700;">Welcome to <?= e($treeTitle) ?></div>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:30px 32px;">
+                        <div style="font-size:16px;line-height:1.65;"><?= nl2br(e($body)) ?></div>
+
+                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:26px 0 20px;border-collapse:separate;border-spacing:0 10px;">
+                            <tr>
+                                <td>
+                                    <a href="<?= e($loginUrl) ?>" style="display:inline-block;background:#2f5440;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:8px;">Sign in to the family tree</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <a href="<?= e($helpUrl) ?>" style="display:inline-block;background:#ece8de;color:#2b2b2b;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:8px;">Open the Help Centre</a>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:18px;background:#f8f7f3;border:1px solid #e7e2d8;border-radius:10px;">
+                            <tr>
+                                <td style="padding:18px 20px;font-size:14px;line-height:1.6;">
+                                    <strong>Account details</strong><br>
+                                    Username: <?= e($username) ?><br>
+                                    Access level: <?= e($role) ?>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <p style="font-size:13px;line-height:1.55;color:#666;margin:22px 0 0;">
+                            Need a password? <a href="<?= e($passwordResetUrl) ?>" style="color:#2f5440;">Set or reset it here</a>.<br>
+                            You can also <a href="<?= e($treeUrl) ?>" style="color:#2f5440;">open the family tree home page</a> directly.
+                        </p>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

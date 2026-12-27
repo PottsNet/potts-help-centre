@@ -1,5 +1,54 @@
 # Changelog
 
+## 1.0.0-rc.5
+
+- Added **Approve & send welcome** for unapproved tree members.
+- The Help Centre now verifies and approves the account directly after a successful custom welcome email, avoiding webtrees’ built-in approval-email handler.
+- Added **Verify & send welcome** for approved accounts whose email is still unverified.
+- If sending fails, an unapproved or unverified account is left unchanged so the administrator can safely retry.
+- Updated the administration guidance to explain the one-email workflow.
+
+## 1.0.0-rc.4 — 2026-08-08
+
+### Added
+
+- Added **Mark as already welcomed** beside members who do not yet have a Help Centre welcome record.
+- Added a distinct **Already welcomed** status with a timestamp and the note **Recorded only — no Help Centre email sent**.
+
+### Changed
+
+- Welcome history now distinguishes a message actually sent by Potts Help Centre from an administrator-only record that the member was already contacted elsewhere, such as by webtrees.
+- Existing rc.3 welcome timestamps remain compatible and are automatically treated as **Sent by Help Centre**.
+- Members marked as already welcomed can still be sent the Help Centre welcome later; doing so changes their status to **Sent by Help Centre**.
+
+### Upgrade safety
+
+- No database migration is required. The additional status is stored as a tree-specific user preference.
+- Existing articles, settings and rc.3 welcome records are preserved.
+
+## 1.0.0-rc.3 — 2026-08-08
+
+### Added
+
+- Added an administrator-controlled **New member welcome email** section for each family tree.
+- Added editable welcome-email subject and message templates with personalised placeholders for name, username, email, tree, role, administrator and useful links.
+- Added an on-page email preview and a **Send test to me** action.
+- Added per-member **Send welcome** and **Resend welcome** actions, ordered with the newest accounts first.
+- Added a per-tree sent timestamp for each user so administrators can see whether and when a welcome was last sent.
+- Added a responsive HTML email with sign-in, Help Centre, password-reset and family-tree links plus a plain-text alternative.
+
+### Changed
+
+- Welcome emails use webtrees 2.2.6 `EmailService` and the site’s existing SMTP/sendmail configuration.
+- The site email identity is used as the sender and the logged-in administrator is used as Reply-To.
+- Welcome sending is intentionally manual so it supplements rather than silently duplicates webtrees’ built-in verification and account-approval messages.
+- Sending is blocked when webtrees email is not configured or when the selected account has not been approved.
+
+### Upgrade safety
+
+- No database migration is required. Welcome templates are stored as module preferences and per-user sent dates use a tree-specific user preference.
+- Existing help articles, language variants, screenshots, contextual settings and feedback are unchanged.
+
 ## 1.0.0-rc.2 — 2026-07-29
 
 ### Fixed
