@@ -2,11 +2,11 @@
 
 ## Release package
 
-Use the named GitHub release asset `potts_help_centre_v1.0.0-rc.2.zip`. Do not install GitHub’s automatic **Source code.zip** archive because it may not preserve the required enclosing module folder.
+Use the named GitHub release asset `potts_help_centre_v1.0.0-rc.3.zip`. Do not install GitHub’s automatic **Source code.zip** archive because it may not preserve the required enclosing module folder.
 
 ## New installation
 
-1. Extract `potts_help_centre_v1.0.0-rc.2.zip`.
+1. Extract `potts_help_centre_v1.0.0-rc.3.zip`.
 2. Upload the enclosed `potts_member_help` folder to `modules_v4/`.
 3. Confirm the final path is `modules_v4/potts_member_help/module.php`.
 4. Open **Control panel → Modules → All modules**.
@@ -21,7 +21,7 @@ Use the named GitHub release asset `potts_help_centre_v1.0.0-rc.2.zip`. Do not i
 2. Replace the existing folder with the `potts_member_help` folder from this release ZIP.
 3. Do not rename the installation folder and do not delete database records.
 4. Open **Potts Help Centre** in the control panel.
-5. Confirm the displayed version is `1.0.0-rc.2`.
+5. Confirm the displayed version is `1.0.0-rc.3`.
 6. Review the dashboard and visitor/member previews.
 7. Clear the webtrees cache and hard-refresh the browser if older wording or styling remains visible.
 
@@ -44,9 +44,13 @@ Set the menu access level to **Visitor**. Registered members also meet this mini
 
 Keep the core **CKEditor™** module active to use the visual article toolbar. When it is disabled, the module safely falls back to a plain HTML editor.
 
+## Welcome email
+
+The new-member welcome sender uses webtrees’ existing email configuration. Before sending a welcome, confirm email is configured under the webtrees control panel. Use **Send test to me** first, then send the welcome to the required approved tree member. The module does not store or email account passwords.
+
 ## Database
 
-The module uses webtrees’ existing block and block-setting tables. No SQL script or manual database migration is required.
+The module uses webtrees’ existing module, block, block-setting and user-preference storage. No SQL script or manual database migration is required.
 
 ## Screenshot files and privacy
 

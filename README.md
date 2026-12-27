@@ -6,9 +6,9 @@ Potts Help Centre is a custom module for webtrees 2.2.x. It provides one inclusi
 
 The public menu uses the compact label **Help**. The landing page identifies the current experience as **Visitor Help Centre** or **Member Help Centre**.
 
-## Version 1.0.0-rc.2
+## Version 1.0.0-rc.5
 
-This second release candidate responds to external testing of the search, contextual-help presentation, article usefulness, contact guidance, documentation links and language support. It retains the existing `potts_member_help` folder, PHP namespace, module identity and database storage so upgrades preserve saved articles, settings and feedback.
+This fifth release candidate adds a single-email activation workflow for administrator-created accounts while retaining the Help Centre, search, contextual-help, multilingual article and upgrade-safety improvements from earlier candidates. It keeps the existing `potts_member_help` folder, PHP namespace, module identity and database storage so upgrades preserve saved articles, settings, welcome history and feedback.
 
 ### Highlights
 
@@ -26,6 +26,10 @@ This second release candidate responds to external testing of the search, contex
 - twelve bundled illustrated guides using official webtrees material or fictional records
 - article-specific and official webtrees resource links
 - a working contact action using the tree’s configured webtrees contact
+- administrator-controlled new-member welcome emails using webtrees’ existing email configuration
+- editable welcome subject and message with personalised placeholders, test sending and per-member sent history
+- **Approve & send welcome** to verify and approve a new account without triggering webtrees’ built-in approval email
+- **Mark as already welcomed** for members contacted outside the Help Centre
 - language-specific article variants, English fallback and JSON translation-pack import/export
 - automatic notice that screens may vary by theme, permissions and enabled modules
 - theme-aware layouts tested for Potts Modern and designed for standard webtrees themes
@@ -129,6 +133,8 @@ Administrators can:
 - create language-specific article versions
 - export or import JSON article language packs
 - add article-specific links to official or local resources
+- edit the new-member welcome email for each tree
+- send or resend a welcome email to individual tree members and send a test copy to the administrator
 
 Article bodies use webtrees’ CKEditor when it is active. A plain HTML field remains available as a fallback and saved content is sanitised by webtrees.
 
@@ -168,7 +174,7 @@ The GitHub repository name is separate from the module’s internal `potts_membe
 
 ## Release status
 
-`1.0.0-rc.2` is a release candidate. Complete the checks in [`TESTING.md`](TESTING.md) on an upgraded site and, where practical, a clean webtrees installation before publishing 1.0.0 as a full release.
+`1.0.0-rc.5` is a release candidate. Complete the checks in [`TESTING.md`](TESTING.md) on an upgraded site and, where practical, a clean webtrees installation before publishing 1.0.0 as a full release.
 
 ## Licence
 

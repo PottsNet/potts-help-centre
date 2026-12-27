@@ -1018,3 +1018,69 @@ html body a.pmh-contextual-help:focus-visible {
 .pmh-contact-action {
     width: 100%;
 }
+
+/* New-member welcome email administration */
+.pmh-welcome-card .pmh-token-list code {
+    display: inline-block;
+    padding: .3rem .5rem;
+    border: 1px solid var(--bs-border-color, #d8d8d8);
+    border-radius: .4rem;
+    background: var(--bs-tertiary-bg, #f4f4f4);
+    color: var(--bs-body-color, #212529);
+    font-size: .8rem;
+}
+
+.pmh-welcome-preview {
+    border: 1px solid var(--bs-border-color, #ded9cf);
+    border-radius: .75rem;
+    overflow: hidden;
+    background: var(--bs-body-bg, #fff);
+}
+
+.pmh-welcome-preview-header {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    padding: 1rem 1.15rem;
+    background: #2f5440;
+    background: color-mix(in srgb, var(--bs-success, #198754) 82%, #1f2937);
+    color: #fff;
+}
+
+.pmh-welcome-preview-header small {
+    font-size: .7rem;
+    letter-spacing: .08em;
+    opacity: .78;
+}
+
+.pmh-welcome-preview-header strong {
+    font-size: 1rem;
+    line-height: 1.35;
+}
+
+.pmh-welcome-preview-body {
+    padding: 1.15rem;
+    max-height: 34rem;
+    overflow: auto;
+    line-height: 1.55;
+}
+
+.pmh-welcome-users th {
+    white-space: nowrap;
+}
+
+.pmh-welcome-users td {
+    vertical-align: middle;
+}
+
+@media (max-width: 767.98px) {
+    .pmh-welcome-users td,
+    .pmh-welcome-users th {
+        min-width: 8rem;
+    }
+
+    .pmh-welcome-users td:first-child,
+    .pmh-welcome-users th:first-child {
+        min-width: 15rem;
+    }
+}

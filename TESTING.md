@@ -1,4 +1,4 @@
-# Release-candidate test checklist — 1.0.0-rc.2
+# Release-candidate test checklist — 1.0.0-rc.3
 
 Record the webtrees version, PHP version, theme, browser and device used for each test round.
 
@@ -6,7 +6,7 @@ Record the webtrees version, PHP version, theme, browser and device used for eac
 
 - [ ] Back up the current module folder and database before testing.
 - [ ] Replace an earlier `potts_member_help` folder without deleting database content.
-- [ ] The control panel shows **Potts Help Centre** and version `1.0.0-rc.2`.
+- [ ] The control panel shows **Potts Help Centre** and version `1.0.0-rc.3`.
 - [ ] Existing articles, settings, ordering and feedback totals remain available.
 - [ ] Matching starter articles with no existing image receive bundled screenshots without replacing written instructions or custom images.
 - [ ] The public menu label is **Help**.
@@ -94,6 +94,20 @@ Record the webtrees version, PHP version, theme, browser and device used for eac
 - [ ] Selecting another webtrees language displays its matching article variant.
 - [ ] Missing translations fall back to English and show a clear fallback notice.
 
+## New-member welcome email
+
+- [ ] The administration page shows the welcome-email template, preview and tree-member list.
+- [ ] The default subject and message save and reload for the selected tree.
+- [ ] Personalisation placeholders are replaced with the selected member’s details.
+- [ ] **Send test to me** delivers to the logged-in administrator when webtrees email is configured.
+- [ ] **Send welcome** delivers to an approved tree member and uses the administrator as Reply-To.
+- [ ] A successful send records the date and changes the action to **Resend welcome**.
+- [ ] Resending updates the recorded sent date.
+- [ ] Unapproved accounts cannot be sent a welcome email.
+- [ ] When webtrees email is not configured, send buttons are disabled and a clear warning is shown.
+- [ ] The HTML email is readable in desktop and mobile email clients and the plain-text alternative contains sign-in, Help Centre, password and tree links.
+- [ ] Existing webtrees verification and approval email behaviour is unchanged.
+
 ## Contextual help and themes
 
 - [ ] Individual-page tab guidance updates when tabs change.
@@ -118,3 +132,23 @@ Record the webtrees version, PHP version, theme, browser and device used for eac
 - [ ] GitHub Actions quality checks pass on the release commit.
 - [ ] Any release-blocking issue is fixed and retested.
 - [ ] The candidate is approved for version `1.0.0`.
+
+## Welcome record checks (rc.4)
+
+- For a member with no welcome history, choose **Mark as already welcomed** and confirm no email is received.
+- Confirm the member displays **Already welcomed**, the current timestamp and **Recorded only — no Help Centre email sent**.
+- Confirm an rc.3 member with an existing welcome timestamp displays **Sent by Help Centre** after upgrade.
+- From an **Already welcomed** record, send the welcome email and confirm the status changes to **Sent by Help Centre**.
+- Confirm a member whose Help Centre welcome was sent still shows **Resend welcome**.
+## Single-email activation checks (rc.5)
+
+- Create a test user in webtrees, assign Member (or higher) access to the test tree and leave **Approved by administrator** unticked.
+- Confirm the account appears in the Help Centre with **Awaiting approval** and the action **Approve & send welcome**.
+- Click **Approve & send welcome** and confirm exactly one custom Help Centre welcome email arrives.
+- Confirm the account then shows **Approved**, no **Email unverified** badge and **Sent by Help Centre**.
+- Confirm the user can sign in after activation.
+- Confirm no standard webtrees **New user at ...** approval email is received when approval is performed from the Help Centre.
+- With mail deliberately unavailable in a test environment, confirm a failed send leaves the account unapproved and unverified.
+- For an approved but unverified test account, confirm **Verify & send welcome** verifies the email and sends the custom welcome.
+- Confirm approving a user from webtrees’ normal **Edit user** screen still follows normal webtrees behaviour; use the Help Centre activation button when the custom welcome should be the only approval message.
+

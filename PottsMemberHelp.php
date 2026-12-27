@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace PottsMemberHelp;
 
 use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\Contracts\UserInterface;
 use Fisharebest\Webtrees\FlashMessages;
 use Fisharebest\Webtrees\Http\Exceptions\HttpAccessDeniedException;
 use Fisharebest\Webtrees\Http\Exceptions\HttpNotFoundException;
 use Fisharebest\Webtrees\Http\RequestHandlers\ContactPage;
 use Fisharebest\Webtrees\Http\RequestHandlers\ControlPanel;
+use Fisharebest\Webtrees\Http\RequestHandlers\LoginPage;
+use Fisharebest\Webtrees\Http\RequestHandlers\PasswordRequestPage;
+use Fisharebest\Webtrees\Http\RequestHandlers\TreePage;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Menu;
 use Fisharebest\Webtrees\Module\AbstractModule;
@@ -21,11 +25,14 @@ use Fisharebest\Webtrees\Module\ModuleGlobalInterface;
 use Fisharebest\Webtrees\Module\ModuleMenuInterface;
 use Fisharebest\Webtrees\Module\ModuleMenuTrait;
 use Fisharebest\Webtrees\Registry;
+use Fisharebest\Webtrees\Services\EmailService;
 use Fisharebest\Webtrees\Services\HtmlService;
 use Fisharebest\Webtrees\Services\MessageService;
 use Fisharebest\Webtrees\Services\ModuleService;
 use Fisharebest\Webtrees\Services\TreeService;
+use Fisharebest\Webtrees\Services\UserService;
 use Fisharebest\Webtrees\Site;
+use Fisharebest\Webtrees\SiteUser;
 use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\Validator;
 use Fisharebest\Webtrees\View;
@@ -57,11 +64,13 @@ use function redirect;
 use function route;
 use function strip_tags;
 use function str_word_count;
+use function time;
 use function str_contains;
 use function str_replace;
 use function strtolower;
 use function strtok;
 use function trim;
+use function view;
 
 final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterface, ModuleConfigInterface, ModuleCustomInterface, ModuleGlobalInterface
 {
@@ -69,7 +78,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
     use ModuleConfigTrait;
     use ModuleCustomTrait;
 
-    private const VERSION = '1.0.0-rc.2';
+    private const VERSION = '1.0.0-rc.5';
 
     private ?HelpRepository $repository = null;
 
@@ -78,6 +87,10 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
     private ?TreeService $treeService = null;
 
     private ?ModuleService $moduleService = null;
+
+    private ?EmailService $emailService = null;
+
+    private ?UserService $userService = null;
 
     public function title(): string
     {
@@ -475,6 +488,10 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
             'attentionArticles' => $attentionArticles,
             'contextualSettings' => $this->contextualHelpSettings($tree),
             'languageCounts' => $languageCounts->all(),
+            'welcomeSettings' => $this->welcomeEmailSettings($tree),
+            'welcomeUsers' => $this->welcomeEmailUsers($tree),
+            'mailConfigured' => $this->mailConfigured(),
+            'welcomeTestRecipient' => Auth::user(),
         ]);
     }
 
@@ -517,6 +534,155 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
             'action' => 'Admin',
             'tree' => $tree->name(),
         ]));
+    }
+
+    public function postAdminWelcomeSettingsAction(ServerRequestInterface $request): ResponseInterface
+    {
+        $this->assertAdmin();
+        $tree = Validator::attributes($request)->tree();
+
+        $subject = trim(strip_tags(Validator::parsedBody($request)->string('welcome_subject', '')));
+        $subject = preg_replace('/[\r\n]+/u', ' ', $subject) ?? '';
+        $body = trim(Validator::parsedBody($request)->string('welcome_body', ''));
+
+        if ($subject === '') {
+            $subject = $this->defaultWelcomeSubject();
+        }
+
+        if ($body === '') {
+            $body = $this->defaultWelcomeBody();
+        }
+
+        $this->setPreference($this->welcomePreferenceKey($tree, 'subject'), $subject);
+        $this->setPreference($this->welcomePreferenceKey($tree, 'body'), $body);
+
+        FlashMessages::addMessage(
+            I18N::translate('Welcome email settings were saved.'),
+            'success'
+        );
+
+        return $this->adminRedirect($tree);
+    }
+
+    public function postAdminWelcomeSendAction(ServerRequestInterface $request): ResponseInterface
+    {
+        $this->assertAdmin();
+        $tree = Validator::attributes($request)->tree();
+
+        if (!$this->mailConfigured()) {
+            FlashMessages::addMessage(
+                I18N::translate('webtrees email is not configured. Configure email in the webtrees control panel before sending a welcome email.'),
+                'danger'
+            );
+
+            return $this->adminRedirect($tree);
+        }
+
+        $userId = Validator::parsedBody($request)->integer('user_id', 0);
+        $user = $this->userService()->find($userId);
+
+        if (!$user instanceof UserInterface || !Auth::isMember($tree, $user)) {
+            throw new HttpAccessDeniedException();
+        }
+
+        $wasApproved = $user->getPreference(UserInterface::PREF_IS_ACCOUNT_APPROVED) === '1';
+        $wasVerified = $user->getPreference(UserInterface::PREF_IS_EMAIL_VERIFIED) === '1';
+
+        // Send first. If delivery fails, leave an unapproved/unverified account unchanged so
+        // the administrator can correct the mail configuration and try again safely.
+        if ($this->sendWelcomeEmail($tree, $user)) {
+            // Direct preference updates deliberately bypass webtrees' UserEdit approval handler,
+            // which is the code path that sends the built-in "New user at ..." approval email.
+            // This lets the Help Centre welcome be the only approval/welcome email for accounts
+            // activated from this screen.
+            if (!$wasVerified) {
+                $user->setPreference(UserInterface::PREF_IS_EMAIL_VERIFIED, '1');
+            }
+
+            if (!$wasApproved) {
+                $user->setPreference(UserInterface::PREF_IS_ACCOUNT_APPROVED, '1');
+            }
+
+            $user->setPreference($this->welcomeSentPreferenceKey($tree), (string) time());
+            $user->setPreference($this->welcomeStatusPreferenceKey($tree), 'sent');
+
+            if (!$wasApproved) {
+                FlashMessages::addMessage(
+                    I18N::translate('%s was verified, approved and sent the Help Centre welcome email. The standard webtrees approval email was not triggered.', $user->realName()),
+                    'success'
+                );
+            } elseif (!$wasVerified) {
+                FlashMessages::addMessage(
+                    I18N::translate('%s was verified and sent the Help Centre welcome email.', $user->realName()),
+                    'success'
+                );
+            } else {
+                FlashMessages::addMessage(
+                    I18N::translate('Welcome email sent to %s.', $user->realName()),
+                    'success'
+                );
+            }
+        } else {
+            FlashMessages::addMessage(
+                I18N::translate('The welcome email could not be sent. Check the webtrees email settings and server log.'),
+                'danger'
+            );
+        }
+
+        return $this->adminRedirect($tree);
+    }
+
+    public function postAdminWelcomeMarkAction(ServerRequestInterface $request): ResponseInterface
+    {
+        $this->assertAdmin();
+        $tree = Validator::attributes($request)->tree();
+
+        $userId = Validator::parsedBody($request)->integer('user_id', 0);
+        $user = $this->userService()->find($userId);
+
+        if (!$user instanceof UserInterface || !Auth::isMember($tree, $user)) {
+            throw new HttpAccessDeniedException();
+        }
+
+        $user->setPreference($this->welcomeSentPreferenceKey($tree), (string) time());
+        $user->setPreference($this->welcomeStatusPreferenceKey($tree), 'recorded');
+
+        FlashMessages::addMessage(
+            I18N::translate('%s was marked as already welcomed. No email was sent.', $user->realName()),
+            'success'
+        );
+
+        return $this->adminRedirect($tree);
+    }
+
+    public function postAdminWelcomeTestAction(ServerRequestInterface $request): ResponseInterface
+    {
+        $this->assertAdmin();
+        $tree = Validator::attributes($request)->tree();
+
+        if (!$this->mailConfigured()) {
+            FlashMessages::addMessage(
+                I18N::translate('webtrees email is not configured. Configure email in the webtrees control panel before sending a test.'),
+                'danger'
+            );
+
+            return $this->adminRedirect($tree);
+        }
+
+        $recipient = Auth::user();
+        if ($this->sendWelcomeEmail($tree, $recipient)) {
+            FlashMessages::addMessage(
+                I18N::translate('A test welcome email was sent to %s.', $recipient->email()),
+                'success'
+            );
+        } else {
+            FlashMessages::addMessage(
+                I18N::translate('The test welcome email could not be sent. Check the webtrees email settings and server log.'),
+                'danger'
+            );
+        }
+
+        return $this->adminRedirect($tree);
     }
 
     public function postAdminSeedAction(ServerRequestInterface $request): ResponseInterface
@@ -1061,6 +1227,175 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
         return array_values(array_filter(array_map('trim', explode(',', $raw))));
     }
 
+    /** @return array{subject:string,body:string} */
+    private function welcomeEmailSettings(Tree $tree): array
+    {
+        return [
+            'subject' => $this->getPreference($this->welcomePreferenceKey($tree, 'subject'), $this->defaultWelcomeSubject()),
+            'body' => $this->getPreference($this->welcomePreferenceKey($tree, 'body'), $this->defaultWelcomeBody()),
+        ];
+    }
+
+    private function defaultWelcomeSubject(): string
+    {
+        return 'Welcome to {tree}';
+    }
+
+    private function defaultWelcomeBody(): string
+    {
+        return "Hi {first_name},\n\n"
+            . "Welcome to {tree}. An account has been set up for you so you can explore our family history and, depending on your access level, contribute information, photographs and corrections.\n\n"
+            . "Your username is: {username}\n"
+            . "Your access level is: {role}\n\n"
+            . "The Help Centre contains practical guides for finding people, using charts, understanding facts and events, adding family information and working with photographs, documents and sources.\n\n"
+            . "If you do not know your password, or need to change it, use the password reset link below. Please take care when adding information about living people and include sources where possible.\n\n"
+            . "If you notice anything that needs correcting or would like a hand getting started, simply reply to this email.\n\n"
+            . "Regards\n{admin_name}";
+    }
+
+    private function welcomePreferenceKey(Tree $tree, string $setting): string
+    {
+        return 'welcome_' . $tree->id() . '_' . $setting;
+    }
+
+    private function welcomeSentPreferenceKey(Tree $tree): string
+    {
+        return 'pmh_welcome_sent_' . $tree->id();
+    }
+
+    private function welcomeStatusPreferenceKey(Tree $tree): string
+    {
+        return 'pmh_welcome_status_' . $tree->id();
+    }
+
+    /** @return Collection<int,object> */
+    private function welcomeEmailUsers(Tree $tree): Collection
+    {
+        return $this->userService()->all()
+            ->filter(static fn (UserInterface $user): bool => Auth::isMember($tree, $user))
+            ->sortByDesc(static fn (UserInterface $user): int => (int) $user->getPreference(UserInterface::PREF_TIMESTAMP_REGISTERED))
+            ->map(function (UserInterface $user) use ($tree): object {
+                $role = $this->welcomeRoleLabel($tree, $user);
+                $lastSent = (int) $user->getPreference($this->welcomeSentPreferenceKey($tree), '0');
+                $welcomeStatus = $user->getPreference($this->welcomeStatusPreferenceKey($tree), '');
+
+                // rc.3 recorded only a timestamp. Treat those existing records as emails sent.
+                if ($lastSent > 0 && $welcomeStatus === '') {
+                    $welcomeStatus = 'sent';
+                }
+
+                return (object) [
+                    'id' => $user->id(),
+                    'name' => $user->realName(),
+                    'username' => $user->userName(),
+                    'email' => $user->email(),
+                    'role' => $role,
+                    'approved' => $user->getPreference(UserInterface::PREF_IS_ACCOUNT_APPROVED) === '1',
+                    'verified' => $user->getPreference(UserInterface::PREF_IS_EMAIL_VERIFIED) === '1',
+                    'registered' => (int) $user->getPreference(UserInterface::PREF_TIMESTAMP_REGISTERED, '0'),
+                    'last_sent' => $lastSent,
+                    'welcome_status' => $welcomeStatus,
+                ];
+            })
+            ->values();
+    }
+
+    private function welcomeRoleLabel(Tree $tree, UserInterface $user): string
+    {
+        if (Auth::isAdmin($user)) {
+            return I18N::translate('Administrator');
+        }
+
+        return match ($tree->getUserPreference($user, UserInterface::PREF_TREE_ROLE)) {
+            UserInterface::ROLE_MANAGER => I18N::translate('Manager'),
+            UserInterface::ROLE_MODERATOR => I18N::translate('Moderator'),
+            UserInterface::ROLE_EDITOR => I18N::translate('Editor'),
+            UserInterface::ROLE_MEMBER => I18N::translate('Member'),
+            default => I18N::translate('Visitor'),
+        };
+    }
+
+    private function mailConfigured(): bool
+    {
+        return in_array(Site::getPreference('SMTP_ACTIVE'), ['external', 'sendmail'], true);
+    }
+
+    private function sendWelcomeEmail(Tree $tree, UserInterface $recipient): bool
+    {
+        $settings = $this->welcomeEmailSettings($tree);
+        $admin = Auth::user();
+        $tokens = $this->welcomeEmailTokens($tree, $recipient, $admin);
+        $subject = $this->replaceWelcomeTokens($settings['subject'], $tokens);
+        $body = $this->replaceWelcomeTokens($settings['body'], $tokens);
+
+        $text = $body
+            . "\n\n" . I18N::translate('Sign in') . ': ' . $tokens['{login_url}']
+            . "\n" . I18N::translate('Help Centre') . ': ' . $tokens['{help_url}']
+            . "\n" . I18N::translate('Password help') . ': ' . $tokens['{password_reset_url}']
+            . "\n" . I18N::translate('Family tree') . ': ' . $tokens['{tree_url}'];
+
+        $html = view('potts-member-help::welcome-email-html', [
+            'body' => $body,
+            'treeTitle' => $tree->title(),
+            'username' => $recipient->userName(),
+            'role' => $this->welcomeRoleLabel($tree, $recipient),
+            'loginUrl' => $tokens['{login_url}'],
+            'helpUrl' => $tokens['{help_url}'],
+            'passwordResetUrl' => $tokens['{password_reset_url}'],
+            'treeUrl' => $tokens['{tree_url}'],
+        ]);
+
+        return $this->emailService()->send(
+            new SiteUser(),
+            $recipient,
+            $admin,
+            $subject,
+            $text,
+            $html
+        );
+    }
+
+    /** @return array<string,string> */
+    private function welcomeEmailTokens(Tree $tree, UserInterface $recipient, UserInterface $admin): array
+    {
+        $nameParts = preg_split('/\s+/u', trim($recipient->realName())) ?: [];
+        $firstName = (string) ($nameParts[0] ?? $recipient->realName());
+
+        return [
+            '{first_name}' => $firstName,
+            '{name}' => $recipient->realName(),
+            '{username}' => $recipient->userName(),
+            '{email}' => $recipient->email(),
+            '{tree}' => $tree->title(),
+            '{role}' => $this->welcomeRoleLabel($tree, $recipient),
+            '{admin_name}' => $admin->realName(),
+            '{login_url}' => route(LoginPage::class, ['tree' => $tree->name()]),
+            '{help_url}' => route('module', [
+                'module' => $this->name(),
+                'action' => 'Show',
+                'tree' => $tree->name(),
+                'audience' => HelpRepository::AUDIENCE_MEMBERS,
+            ]),
+            '{password_reset_url}' => route(PasswordRequestPage::class, ['tree' => $tree->name()]),
+            '{tree_url}' => route(TreePage::class, ['tree' => $tree->name()]),
+        ];
+    }
+
+    /** @param array<string,string> $tokens */
+    private function replaceWelcomeTokens(string $value, array $tokens): string
+    {
+        return str_replace(array_keys($tokens), array_values($tokens), $value);
+    }
+
+    private function adminRedirect(Tree $tree): ResponseInterface
+    {
+        return redirect(route('module', [
+            'module' => $this->name(),
+            'action' => 'Admin',
+            'tree' => $tree->name(),
+        ]));
+    }
+
     /** @return array{enabled:bool,visitors:bool,members:bool,individual:bool,family:bool,forms:bool,new_tab:bool} */
     private function contextualHelpSettings(Tree $tree): array
     {
@@ -1305,6 +1640,16 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
     private function treeService(): TreeService
     {
         return $this->treeService ??= Registry::container()->get(TreeService::class);
+    }
+
+    private function emailService(): EmailService
+    {
+        return $this->emailService ??= Registry::container()->get(EmailService::class);
+    }
+
+    private function userService(): UserService
+    {
+        return $this->userService ??= Registry::container()->get(UserService::class);
     }
 
     private function moduleService(): ModuleService
