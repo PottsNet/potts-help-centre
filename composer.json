@@ -1,0 +1,21 @@
+{
+  "name": "pottsnet/potts-help-centre",
+  "description": "Tree-specific help centre for visitors and members of webtrees.",
+  "type": "webtrees-module",
+  "license": "GPL-3.0-or-later",
+  "authors": [
+    {
+      "name": "Jason Potts"
+    }
+  ],
+  "homepage": "https://github.com/PottsNet/potts-help-centre",
+  "support": {
+    "issues": "https://github.com/PottsNet/potts-help-centre/issues"
+  },
+  "require": {
+    "php": ">=8.3"
+  },
+  "conflict": {
+    "fisharebest/webtrees": "<2.2 || >=2.3"
+  }
+}
