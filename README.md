@@ -6,6 +6,10 @@ Potts Help Centre is a custom module for webtrees 2.2.x. It provides one inclusi
 
 The public menu uses the compact label **Help**. The landing page identifies the current experience as **Visitor Help Centre** or **Member Help Centre**.
 
+## Update channels
+
+The webtrees and Custom Module Manager update feed (`latest-version.txt`) follows the most recent **regular release** on GitHub, currently `1.0.0-rc.2`. This historical release has an RC version number but is published as a regular release. The newer `1.0.0-rc.5` remains a GitHub pre-release for opt-in testing; download its installation ZIP manually from [Releases](https://github.com/PottsNet/potts-help-centre/releases). Existing installations of that newer candidate do not need to downgrade. Future pre-releases do not advance the regular update feed.
+
 ## Version 1.0.0-rc.5
 
 This fifth release candidate adds a single-email activation workflow for administrator-created accounts while retaining the Help Centre, search, contextual-help, multilingual article and upgrade-safety improvements from earlier candidates. It keeps the existing `potts_member_help` folder, PHP namespace, module identity and database storage so upgrades preserve saved articles, settings, welcome history and feedback.
