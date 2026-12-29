@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PottsMemberHelp;
 
 use Fisharebest\Webtrees\DB;
+use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Tree;
 use Illuminate\Support\Collection;
 use stdClass;
@@ -49,88 +50,88 @@ final class HelpRepository
     {
         return [
             'visitor-start' => [
-                'title' => 'Using webtrees',
-                'description' => 'Learn how this family-history website is organised and how to begin.',
+                'title' => I18N::translate('Using webtrees'),
+                'description' => I18N::translate('Learn how this family-history website is organised and how to begin.'),
                 'group' => 'visitors',
             ],
             'searching-viewing' => [
-                'title' => 'Searching and viewing',
-                'description' => 'Find people and understand names, dates, places and records.',
+                'title' => I18N::translate('Searching and viewing'),
+                'description' => I18N::translate('Find people and understand names, dates, places and records.'),
                 'group' => 'visitors',
             ],
             'individual-pages' => [
-                'title' => 'Understanding a person’s page',
-                'description' => 'Use Biography, Facts and events, Families and other individual-page tabs.',
+                'title' => I18N::translate('Understanding a person’s page'),
+                'description' => I18N::translate('Use Biography, Facts and events, Families and other individual-page tabs.'),
                 'group' => 'visitors',
             ],
             'charts-tools' => [
-                'title' => 'Charts and family links',
-                'description' => 'Explore ancestors, descendants, relationships and the interactive tree.',
+                'title' => I18N::translate('Charts and family links'),
+                'description' => I18N::translate('Explore ancestors, descendants, relationships and the interactive tree.'),
                 'group' => 'visitors',
             ],
             'optional-features' => [
-                'title' => 'Biography and optional features',
-                'description' => 'Understand relationship labels, historical context, age labels and display choices.',
+                'title' => I18N::translate('Biography and optional features'),
+                'description' => I18N::translate('Understand relationship labels, historical context, age labels and display choices.'),
                 'group' => 'visitors',
             ],
             'privacy-accounts' => [
-                'title' => 'Privacy and accounts',
-                'description' => 'Understand living people, registration, sign-in access and responsible use.',
+                'title' => I18N::translate('Privacy and accounts'),
+                'description' => I18N::translate('Understand living people, registration, sign-in access and responsible use.'),
                 'group' => 'visitors',
             ],
             'corrections-contact' => [
-                'title' => 'Corrections and contact',
-                'description' => 'Report an error, share information or contact the website administrator.',
+                'title' => I18N::translate('Corrections and contact'),
+                'description' => I18N::translate('Report an error, share information or contact the website administrator.'),
                 'group' => 'visitors',
             ],
             'getting-started' => [
-                'title' => 'Editing in webtrees',
-                'description' => 'Choose the correct tab, understand permissions and avoid common mistakes.',
+                'title' => I18N::translate('Editing in webtrees'),
+                'description' => I18N::translate('Choose the correct tab, understand permissions and avoid common mistakes.'),
                 'group' => 'members',
             ],
             'people-families' => [
-                'title' => 'People and families',
-                'description' => 'Create people and connect parents, partners and children correctly.',
+                'title' => I18N::translate('People and families'),
+                'description' => I18N::translate('Create people and connect parents, partners and children correctly.'),
                 'group' => 'members',
             ],
             'names' => [
-                'title' => 'Names',
-                'description' => 'Correct names and record maiden names, nicknames and known-as names.',
+                'title' => I18N::translate('Names'),
+                'description' => I18N::translate('Correct names and record maiden names, nicknames and known-as names.'),
                 'group' => 'members',
             ],
             'facts-events' => [
-                'title' => 'Facts and events',
-                'description' => 'Add and update dates, places, occupations, residences and family events.',
+                'title' => I18N::translate('Facts and events'),
+                'description' => I18N::translate('Add and update dates, places, occupations, residences and family events.'),
                 'group' => 'members',
             ],
             'photos-documents' => [
-                'title' => 'Photos and documents',
-                'description' => 'Upload, describe and link photographs, certificates and other media.',
+                'title' => I18N::translate('Photos and documents'),
+                'description' => I18N::translate('Upload, describe and link photographs, certificates and other media.'),
                 'group' => 'members',
             ],
             'sources-research' => [
-                'title' => 'Sources and research',
-                'description' => 'Record evidence, citations, uncertainty and research notes.',
+                'title' => I18N::translate('Sources and research'),
+                'description' => I18N::translate('Record evidence, citations, uncertainty and research notes.'),
                 'group' => 'members',
             ],
             'biography-content' => [
-                'title' => 'Improving the Biography',
-                'description' => 'Improve story wording, research notes and intelligent media placement.',
+                'title' => I18N::translate('Improving the Biography'),
+                'description' => I18N::translate('Improve story wording, research notes and intelligent media placement.'),
                 'group' => 'members',
             ],
             'historical-context' => [
-                'title' => 'Historical context',
-                'description' => 'Understand and contribute sourced regional history without confusing it with personal events.',
+                'title' => I18N::translate('Historical context'),
+                'description' => I18N::translate('Understand and contribute sourced regional history without confusing it with personal events.'),
                 'group' => 'members',
             ],
             'display-options' => [
-                'title' => 'Relationship and display options',
-                'description' => 'Adjust relationship, close-relative, historical and age presentation.',
+                'title' => I18N::translate('Relationship and display options'),
+                'description' => I18N::translate('Adjust relationship, close-relative, historical and age presentation.'),
                 'group' => 'members',
             ],
             'privacy-good-practice' => [
-                'title' => 'Privacy and good practice',
-                'description' => 'Protect living people and contribute reliable, respectful family history.',
+                'title' => I18N::translate('Privacy and good practice'),
+                'description' => I18N::translate('Protect living people and contribute reliable, respectful family history.'),
                 'group' => 'members',
             ],
         ];
@@ -140,9 +141,9 @@ final class HelpRepository
     public function audiences(): array
     {
         return [
-            self::AUDIENCE_VISITORS => 'Visitors only',
-            self::AUDIENCE_MEMBERS => 'Registered members only',
-            self::AUDIENCE_EVERYONE => 'Everyone',
+            self::AUDIENCE_VISITORS => I18N::translate('Visitors only'),
+            self::AUDIENCE_MEMBERS => I18N::translate('Registered members only'),
+            self::AUDIENCE_EVERYONE => I18N::translate('Everyone'),
         ];
     }
 
