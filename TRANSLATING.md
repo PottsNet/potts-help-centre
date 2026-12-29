@@ -2,6 +2,12 @@
 
 Potts Help Centre separates interface translation from article-content translation. English is the bundled fallback language.
 
+## Community language packs (Spanish and Catalan)
+
+The installation ZIP includes two optional, tree-independent JSON packs under `resources/lang/packs/`. These 71-article translations were contributed by Bernat Josep Banyuls i Sala.
+
+To install, open the appropriate JSON file, copy its contents and use **Control panel → Modules → All modules → Potts Help Centre → Language pack import** on the intended tree. Back up any existing translations before importing: a matching language and translation group is updated, while other languages remain unchanged. The translated articles are selected using the existing language fallback. Interface translation is separate; some controls and headings still use English until their interface catalogue is reviewed.
+
 ## Article translations in webtrees
 
 1. Open **Control panel → Modules → All modules → Potts Help Centre**.
