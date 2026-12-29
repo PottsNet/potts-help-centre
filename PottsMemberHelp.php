@@ -78,7 +78,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
     use ModuleConfigTrait;
     use ModuleCustomTrait;
 
-    private const VERSION = '1.0.0-rc.5';
+    private const VERSION = '1.0.0-rc.6';
 
     private ?HelpRepository $repository = null;
 
