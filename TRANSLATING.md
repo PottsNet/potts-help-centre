@@ -6,7 +6,11 @@ Potts Help Centre separates interface translation from article-content translati
 
 The installation ZIP includes two optional, tree-independent JSON packs under `resources/lang/packs/`. These 71-article translations were contributed by Bernat Josep Banyuls i Sala.
 
-To install, open the appropriate JSON file, copy its contents and use **Control panel → Modules → All modules → Potts Help Centre → Language pack import** on the intended tree. Back up any existing translations before importing: a matching language and translation group is updated, while other languages remain unchanged. The translated articles are selected using the existing language fallback. Interface translation is separate; some controls and headings still use English until their interface catalogue is reviewed.
+To install, open **Control panel → Modules → All modules → Potts Help Centre → Languages and translation packs** in the intended tree. Select **Install or update** for the language. No JSON copy/paste or external download is needed. New translations are paired with an existing English group; the installer preserves manual translations and any bundled translations that have been locally modified. It does not widen the source article's audience or remove module restrictions. Feedback and existing links are retained when refreshing a previously installed, unchanged translation.
+
+The coverage table reports published translation groups against the tree's published English groups, not interface translations. Locally added English articles may remain untranslated. Interface translation is separate; some controls and headings use English until their interface catalogue is reviewed.
+
+Manual JSON import and export remain available. Manual import deliberately updates matching language and translation-group entries: export a backup first and test privately before publishing a contributed pack.
 
 ## Article translations in webtrees
 
@@ -43,4 +47,4 @@ Interface translations are best contributed through a GitHub pull request so the
 
 ## Community contributions
 
-When sharing a language pack, state the language, translator, webtrees version and Potts Help Centre version used for review. Remove tree-specific private information before publishing the JSON file.
+When sharing a language pack, state the language, translator, webtrees version and Potts Help Centre version used for review. Remove the top-level tree identifier and all tree-specific private information before publishing the JSON file. Submit the reviewed pack in a GitHub pull request under `resources/lang/packs/potts-help-centre-<language>.json` using the lowercase language code in its filename (e.g. `fr` or `pt-br`), one language per pack and unique, lowercase hyphenated article slugs and translation keys. Keep the canonical language code in the JSON (e.g. `pt-BR`). Future reviewed packs are included automatically in the installation ZIP and detected by the bundled installer. Do not include English fallback articles, private data or external dependencies. For interface labels, contribute a separate reviewed PHP catalogue.

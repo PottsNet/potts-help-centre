@@ -9,6 +9,7 @@ on:
       - 'README.md'
       - 'tests/**'
       - 'module.php'
+      - 'PottsMemberHelp.php'
       - 'composer.json'
       - 'src/**'
       - 'resources/**'
@@ -55,6 +56,7 @@ jobs:
               unzip -q "$RUNNER_TEMP/webtrees.zip" -d "$RUNNER_TEMP/webtrees-release"
               php -r 'require getenv("RUNNER_TEMP") . "/webtrees-release/webtrees/vendor/autoload.php"; $module = require "module.php"; if (!$module instanceof \Fisharebest\Webtrees\Module\ModuleCustomInterface) { throw new \RuntimeException("Module failed to load"); } $expected = json_decode(file_get_contents(".github/release-request.json"), true, 512, JSON_THROW_ON_ERROR)["version"]; if ($module->customModuleVersion() !== $expected) { throw new \RuntimeException("Version mismatch"); } echo "webtrees loaded module " . $expected . PHP_EOL;'
               php tests/release-regression.php
+              php tests/bundled-language-packs.php
             )
           done
       - name: Validate normal update feed against published GitHub release
@@ -86,7 +88,13 @@ jobs:
           from pathlib import Path
           import shutil
           root = Path('dist/potts_member_help')
-          files = ["composer.json","CHANGELOG.md","GITHUB_RELEASE.md","INSTALL.md","LICENSE","NOTICE.md","PottsMemberHelp.php","README.md","RELEASE_NOTES.md","SCREENSHOT_PLAN.md","TESTING.md","TRANSLATING.md","module.php","resources/css/member-help.css","resources/data/default-articles.php","resources/js/contextual-help.js","resources/js/help-centre.js","resources/lang/en-AU.php","resources/lang/packs/potts-help-centre-es.json","resources/lang/packs/potts-help-centre-ca.json","resources/screenshots/README.md","resources/screenshots/add-child-guide.webp","resources/screenshots/add-partner-guide.webp","resources/screenshots/edit-location.webp","resources/screenshots/edit-name-guide.webp","resources/screenshots/event-map.webp","resources/screenshots/facts-and-events-place.webp","resources/screenshots/individual-tabs-guide.webp","resources/screenshots/interactive-tree.webp","resources/screenshots/media-upload-guide.webp","resources/screenshots/quick-search-guide.webp","resources/screenshots/sign-in-guide.webp","resources/screenshots/source-citation-guide.webp","resources/views/admin.phtml","resources/views/article.phtml","resources/views/editor.phtml","resources/views/index.phtml","resources/views/welcome-email-html.phtml","src/HelpRepository.php"]
+          files = ["composer.json","CHANGELOG.md","GITHUB_RELEASE.md","INSTALL.md","LICENSE","NOTICE.md","PottsMemberHelp.php","README.md","RELEASE_NOTES.md","SCREENSHOT_PLAN.md","TESTING.md","TRANSLATING.md","module.php","resources/css/member-help.css","resources/data/default-articles.php","resources/js/contextual-help.js","resources/js/help-centre.js","resources/lang/en-AU.php","resources/screenshots/README.md","resources/screenshots/add-child-guide.webp","resources/screenshots/add-partner-guide.webp","resources/screenshots/edit-location.webp","resources/screenshots/edit-name-guide.webp","resources/screenshots/event-map.webp","resources/screenshots/facts-and-events-place.webp","resources/screenshots/individual-tabs-guide.webp","resources/screenshots/interactive-tree.webp","resources/screenshots/media-upload-guide.webp","resources/screenshots/quick-search-guide.webp","resources/screenshots/sign-in-guide.webp","resources/screenshots/source-citation-guide.webp","resources/views/admin.phtml","resources/views/article.phtml","resources/views/editor.phtml","resources/views/index.phtml","resources/views/welcome-email-html.phtml","src/HelpRepository.php","src/BundledLanguagePacks.php"]
+          import re
+          packs = sorted(Path('resources/lang/packs').glob('potts-help-centre-*.json'))
+          assert {'potts-help-centre-ca.json', 'potts-help-centre-es.json'} <= {p.name for p in packs}
+          for pack in packs:
+              assert re.fullmatch(r'potts-help-centre-[a-z]{2,3}(?:-[a-z0-9]{2,8})*\.json', pack.name), pack
+          files.extend(str(pack) for pack in packs)
           for file in files:
               source = Path(file)
               assert source.is_file() and not source.is_symlink(), file
@@ -103,7 +111,9 @@ jobs:
           import json, sys, zipfile
           version, archive = sys.argv[1:]
           root = 'potts_member_help/'
-          expected = {root + name for name in ["composer.json","CHANGELOG.md","GITHUB_RELEASE.md","INSTALL.md","LICENSE","NOTICE.md","PottsMemberHelp.php","README.md","RELEASE_NOTES.md","SCREENSHOT_PLAN.md","TESTING.md","TRANSLATING.md","module.php","resources/css/member-help.css","resources/data/default-articles.php","resources/js/contextual-help.js","resources/js/help-centre.js","resources/lang/en-AU.php","resources/lang/packs/potts-help-centre-es.json","resources/lang/packs/potts-help-centre-ca.json","resources/screenshots/README.md","resources/screenshots/add-child-guide.webp","resources/screenshots/add-partner-guide.webp","resources/screenshots/edit-location.webp","resources/screenshots/edit-name-guide.webp","resources/screenshots/event-map.webp","resources/screenshots/facts-and-events-place.webp","resources/screenshots/individual-tabs-guide.webp","resources/screenshots/interactive-tree.webp","resources/screenshots/media-upload-guide.webp","resources/screenshots/quick-search-guide.webp","resources/screenshots/sign-in-guide.webp","resources/screenshots/source-citation-guide.webp","resources/views/admin.phtml","resources/views/article.phtml","resources/views/editor.phtml","resources/views/index.phtml","resources/views/welcome-email-html.phtml","src/HelpRepository.php","latest-version.txt"]}
+          expected = {root + name for name in ["composer.json","CHANGELOG.md","GITHUB_RELEASE.md","INSTALL.md","LICENSE","NOTICE.md","PottsMemberHelp.php","README.md","RELEASE_NOTES.md","SCREENSHOT_PLAN.md","TESTING.md","TRANSLATING.md","module.php","resources/css/member-help.css","resources/data/default-articles.php","resources/js/contextual-help.js","resources/js/help-centre.js","resources/lang/en-AU.php","resources/screenshots/README.md","resources/screenshots/add-child-guide.webp","resources/screenshots/add-partner-guide.webp","resources/screenshots/edit-location.webp","resources/screenshots/edit-name-guide.webp","resources/screenshots/event-map.webp","resources/screenshots/facts-and-events-place.webp","resources/screenshots/individual-tabs-guide.webp","resources/screenshots/interactive-tree.webp","resources/screenshots/media-upload-guide.webp","resources/screenshots/quick-search-guide.webp","resources/screenshots/sign-in-guide.webp","resources/screenshots/source-citation-guide.webp","resources/views/admin.phtml","resources/views/article.phtml","resources/views/editor.phtml","resources/views/index.phtml","resources/views/welcome-email-html.phtml","src/HelpRepository.php","src/BundledLanguagePacks.php","latest-version.txt"]}
+          from pathlib import Path
+          expected.update(root + str(pack) for pack in Path('resources/lang/packs').glob('potts-help-centre-*.json'))
           with zipfile.ZipFile('dist/' + archive) as z:
               assert z.testzip() is None
               assert {n for n in z.namelist() if not n.endswith('/')} == expected

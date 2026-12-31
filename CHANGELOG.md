@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.7
+
+- Add a one-click, tree-specific installer for bundled article translations and show published translation coverage.
+- Preserve manually imported or locally customised translations; refresh only unchanged bundled variants and retain feedback.
+- Keep manual JSON export/import and community language-pack contributions. Bundled installations use local reviewed pack files and preserve source access restrictions.
+
 ## 1.0.0-rc.6 - 2026-12-30
 
 - Bundle optional Spanish and Catalan JSON article language packs (71 articles each), contributed by Bernat Josep Banyuls i Sala.
