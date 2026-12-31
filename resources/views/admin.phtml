@@ -13,6 +13,8 @@
 /** @var \Illuminate\Support\Collection<int,object> $attentionArticles */
 /** @var array{enabled:bool,visitors:bool,members:bool,individual:bool,family:bool,forms:bool,new_tab:bool} $contextualSettings */
 /** @var array<string,int> $languageCounts */
+/** @var array<string,int> $bundledPacks */
+/** @var array<string,array{translated:int,total:int,percent:int}> $languageCoverage */
 /** @var array{subject:string,body:string} $welcomeSettings */
 /** @var \Illuminate\Support\Collection<int,object> $welcomeUsers */
 /** @var bool $mailConfigured */
@@ -335,13 +337,13 @@ $requirementsFor = static function (object $article): array {
     </div>
 </div>
 
-<div class="card mb-4">
+<div class="card mb-4" id="pmh-languages">
     <div class="card-body">
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
             <div>
                 <h2 class="h5 mb-2"><?= e(\Fisharebest\Webtrees\I18N::translate('Languages and translation packs')) ?></h2>
                 <p class="mb-1"><?= e(\Fisharebest\Webtrees\I18N::translate('Create language-specific versions of an article using the same translation group. The visitor’s selected webtrees language is used, with English as the fallback.')) ?></p>
-                <p class="text-muted small mb-0"><?= e(\Fisharebest\Webtrees\I18N::translate('Bundled starter articles are currently supplied in English. Export a language as JSON, translate it and import it into this tree.')) ?></p>
+                <p class="text-muted small mb-0"><?= e(\Fisharebest\Webtrees\I18N::translate('Install a bundled translation or export and import a community language pack. Changes apply only to this tree.')) ?></p>
             </div>
             <div class="d-flex flex-wrap gap-1">
                 <?php foreach ($languageCounts as $languageCode => $languageCount) : ?>
@@ -349,6 +351,41 @@ $requirementsFor = static function (object $article): array {
                 <?php endforeach ?>
             </div>
         </div>
+        <?php if ($languageCoverage !== []) : ?>
+            <h3 class="h6"><?= e(\Fisharebest\Webtrees\I18N::translate('Article translation coverage')) ?></h3>
+            <p class="small text-muted"><?= e(\Fisharebest\Webtrees\I18N::translate('Coverage counts published translated groups against published English groups in this tree. Interface translations are separate.')) ?></p>
+            <div class="table-responsive mb-3">
+                <table class="table table-sm align-middle">
+                    <thead><tr>
+                        <th scope="col"><?= e(\Fisharebest\Webtrees\I18N::translate('Language')) ?></th>
+                        <th scope="col"><?= e(\Fisharebest\Webtrees\I18N::translate('Published translations')) ?></th>
+                        <th scope="col"><?= e(\Fisharebest\Webtrees\I18N::translate('Bundled articles')) ?></th>
+                        <th scope="col"><?= e(\Fisharebest\Webtrees\I18N::translate('Install or update')) ?></th>
+                    </tr></thead>
+                    <tbody>
+                    <?php foreach ($languageCoverage as $languageCode => $coverage) : ?>
+                        <tr>
+                            <th scope="row"><?= e(match ($languageCode) { 'ca' => 'Català (ca)', 'es' => 'Español (es)', default => $languageCode }) ?></th>
+                            <td><?= e((string) $coverage['translated']) ?> / <?= e((string) $coverage['total']) ?> (<?= e((string) $coverage['percent']) ?>%)</td>
+                            <td><?= isset($bundledPacks[$languageCode]) ? e((string) $bundledPacks[$languageCode]) : '—' ?></td>
+                            <td>
+                                <?php if (isset($bundledPacks[$languageCode])) : ?>
+                                    <form method="post" action="<?= e(route('module', ['module' => $moduleName, 'action' => 'AdminBundledLanguageInstall', 'tree' => $tree->name()])) ?>">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="language" value="<?= e($languageCode) ?>">
+                                        <button class="btn btn-outline-primary btn-sm" type="submit"><?= e(\Fisharebest\Webtrees\I18N::translate('Install or update')) ?></button>
+                                    </form>
+                                <?php else : ?>
+                                    <span class="text-muted"><?= e(\Fisharebest\Webtrees\I18N::translate('Manual import')) ?></span>
+                                <?php endif ?>
+                            </td>
+                        </tr>
+                    <?php endforeach ?>
+                    </tbody>
+                </table>
+            </div>
+            <p class="form-text mb-3"><?= e(\Fisharebest\Webtrees\I18N::translate('Bundled installation adds missing translations and refreshes unchanged bundled translations. Existing manual and locally edited translations are preserved.')) ?></p>
+        <?php endif ?>
         <div class="row g-4">
             <div class="col-lg-5">
                 <form method="post" action="<?= e(route('module', ['module' => $moduleName, 'action' => 'AdminLanguageExport', 'tree' => $tree->name()])) ?>">

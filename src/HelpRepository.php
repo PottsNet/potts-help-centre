@@ -486,6 +486,20 @@ final class HelpRepository
         return $blockId;
     }
 
+    /**
+     * Mark the stored version of a bundled translation after sanitisation and
+     * normalisation. Ordinary edits leave this baseline intact, so they are
+     * detected and protected during subsequent installations.
+     */
+    public function saveBundledArticle(Tree $tree, array $data, int $blockId): void
+    {
+        $savedId = $this->save($tree, $data, $blockId);
+        $saved = $this->findById($tree, $savedId);
+        if ($saved !== null) {
+            $this->setSetting($savedId, 'bundled_pack_hash', BundledLanguagePacks::fingerprint($saved));
+        }
+    }
+
     public function recordFeedback(Tree $tree, string $slug, bool $helpful): bool
     {
         $this->ensureSeeded($tree);
@@ -570,6 +584,7 @@ final class HelpRepository
             $article->featured = false;
             $article->feedback_yes = 0;
             $article->feedback_no = 0;
+            $article->bundled_pack_hash = '';
             $article->is_default = false;
 
             foreach ($settings->get($article->block_id, collect()) as $setting) {

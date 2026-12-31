@@ -78,7 +78,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
     use ModuleConfigTrait;
     use ModuleCustomTrait;
 
-    private const VERSION = '1.0.0-rc.6';
+    private const VERSION = '1.0.0-rc.7';
 
     private ?HelpRepository $repository = null;
 
@@ -445,6 +445,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
         $feedbackNo = (int) $articles->sum('feedback_no');
         $feedbackResponses = $feedbackYes + $feedbackNo;
         $languageCounts = $articles->groupBy('language')->map(static fn (Collection $items): int => $items->count())->sortKeys();
+        $bundledPacks = (new BundledLanguagePacks(__DIR__ . '/resources/lang/packs'))->all();
         $attentionArticles = $articles
             ->filter(static fn (object $article): bool => ((int) ($article->feedback_yes ?? 0) + (int) ($article->feedback_no ?? 0)) >= 2)
             ->sortByDesc(static function (object $article): float {
@@ -488,6 +489,8 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
             'attentionArticles' => $attentionArticles,
             'contextualSettings' => $this->contextualHelpSettings($tree),
             'languageCounts' => $languageCounts->all(),
+            'bundledPacks' => array_map(static fn (array $pack): int => count($pack['articles']), $bundledPacks),
+            'languageCoverage' => BundledLanguagePacks::coverage($articles, array_keys($bundledPacks)),
             'welcomeSettings' => $this->welcomeEmailSettings($tree),
             'welcomeUsers' => $this->welcomeEmailUsers($tree),
             'mailConfigured' => $this->mailConfigured(),
@@ -773,6 +776,55 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
             'Content-Disposition' => 'attachment; filename="' . $filename . '"',
             'X-Content-Type-Options' => 'nosniff',
         ], is_string($json) ? $json : '{}');
+    }
+
+    public function postAdminBundledLanguageInstallAction(ServerRequestInterface $request): ResponseInterface
+    {
+        $this->assertAdmin();
+        $tree = Validator::attributes($request)->tree();
+        $language = Validator::parsedBody($request)->string('language', '');
+        $packs = (new BundledLanguagePacks(__DIR__ . '/resources/lang/packs'))->all();
+        $pack = $packs[$language] ?? null;
+        $redirect = route('module', ['module' => $this->name(), 'action' => 'Admin', 'tree' => $tree->name()]) . '#pmh-languages';
+        if ($pack === null) {
+            FlashMessages::addMessage(I18N::translate('The bundled language pack is not available.'), 'danger');
+            return redirect($redirect);
+        }
+
+        $repository = $this->repository();
+        $repository->ensureSeeded($tree);
+        $added = $updated = $protected = $unavailable = 0;
+        foreach ($pack['articles'] as $item) {
+            // Refresh for every item so earlier inserts and current local edits
+            // are considered, rather than overwriting a stale snapshot.
+            $plan = BundledLanguagePacks::plan($item, $repository->articles($tree, true));
+            if ($plan['data'] === null) {
+                if ($plan['reason'] === 'protected') {
+                    ++$protected;
+                } else {
+                    ++$unavailable;
+                }
+                continue;
+            }
+            $data = $plan['data'];
+            $data['title'] = trim(strip_tags($data['title']));
+            $data['summary'] = trim(strip_tags($data['summary']));
+            $data['body'] = $this->htmlService()->sanitize($data['body']);
+            $repository->saveBundledArticle($tree, $data, $plan['block_id']);
+            if ($plan['block_id'] > 0) {
+                ++$updated;
+            } else {
+                ++$added;
+            }
+        }
+
+        FlashMessages::addMessage(
+            I18N::translate('%s translations added, %s refreshed, %s existing or locally modified translations protected, %s unavailable source groups skipped.',
+                (string) $added, (string) $updated, (string) $protected, (string) $unavailable),
+            'success'
+        );
+
+        return redirect($redirect);
     }
 
     public function postAdminLanguageImportAction(ServerRequestInterface $request): ResponseInterface
