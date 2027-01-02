@@ -30,12 +30,12 @@ foreach (array_merge($resourceLinks, $officialResources) as $resource) {
         $seenResourceUrls[$resource['url']] = true;
     }
 }
-$showRoute = static fn (array $parameters = []): string => route('module', array_merge([
+$showRoute = static fn (array $parameters = []): string => route(\PottsMemberHelp\Compatibility::moduleRouteName(), array_merge([
     'module' => $moduleName,
     'action' => 'Show',
     'tree' => $tree->name(),
 ], $audienceParameters, $parameters));
-$articleRoute = static fn (string $slug): string => route('module', array_merge([
+$articleRoute = static fn (string $slug): string => route(\PottsMemberHelp\Compatibility::moduleRouteName(), array_merge([
     'module' => $moduleName,
     'action' => 'Article',
     'tree' => $tree->name(),
@@ -47,7 +47,7 @@ $articleRoute = static fn (string $slug): string => route('module', array_merge(
     <?php if ($audienceQuery !== '') : ?>
         <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 pmh-no-print">
             <span><?= e(\Fisharebest\Webtrees\I18N::translate('Administrator preview: you are viewing the %s help experience.', $audience === 'visitors' ? 'visitor' : 'member')) ?></span>
-            <a class="btn btn-sm btn-outline-secondary" href="<?= e(route('module', ['module' => $moduleName, 'action' => 'Show', 'tree' => $tree->name()])) ?>"><?= e(\Fisharebest\Webtrees\I18N::translate('Return to normal view')) ?></a>
+            <a class="btn btn-sm btn-outline-secondary" href="<?= e(route(\PottsMemberHelp\Compatibility::moduleRouteName(), ['module' => $moduleName, 'action' => 'Show', 'tree' => $tree->name()])) ?>"><?= e(\Fisharebest\Webtrees\I18N::translate('Return to normal view')) ?></a>
         </div>
     <?php endif ?>
 
@@ -148,7 +148,7 @@ $articleRoute = static fn (string $slug): string => route('module', array_merge(
                         <h2 id="pmh-feedback-heading"><?= e(\Fisharebest\Webtrees\I18N::translate('Was this helpful?')) ?></h2>
                         <p><?= e(\Fisharebest\Webtrees\I18N::translate('A quick response helps the administrator improve this guide.')) ?></p>
                     </div>
-                    <form class="pmh-feedback-form" method="post" action="<?= e(route('module', ['module' => $moduleName, 'action' => 'Feedback', 'tree' => $tree->name()])) ?>">
+                    <form class="pmh-feedback-form" method="post" action="<?= e(route(\PottsMemberHelp\Compatibility::moduleRouteName(), ['module' => $moduleName, 'action' => 'Feedback', 'tree' => $tree->name()])) ?>">
                         <?= csrf_field() ?>
                         <input type="hidden" name="slug" value="<?= e($article->slug) ?>">
                         <button class="btn btn-primary" type="submit" name="vote" value="yes"><?= e(\Fisharebest\Webtrees\I18N::translate('Yes')) ?></button>

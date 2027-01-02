@@ -13,23 +13,29 @@ jobs:
   development-compatibility:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        webtrees: ['2.2.9', 'develop']
+    env:
+      WEBTREES_TEST_REF: ${{ matrix.webtrees }}
     steps:
       - name: Check out module
         uses: actions/checkout@v4
         with:
           path: module
           persist-credentials: false
-      - name: Check out official webtrees development branch
+      - name: Check out official webtrees version
         uses: actions/checkout@v4
         with:
           repository: fisharebest/webtrees
-          ref: develop
+          ref: ${{ matrix.webtrees }}
           path: webtrees
           persist-credentials: false
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.4'
           extensions: pdo_sqlite, sqlite3, fileinfo, intl, mbstring, gd, zip, curl, dom, xml, iconv
           tools: composer:v2
           coverage: none
@@ -37,7 +43,7 @@ jobs:
         working-directory: webtrees
         run: |
           set -euo pipefail
-          git log -1 --format='webtrees develop commit: %H (%cs)'
+          git log -1 --format='webtrees commit: %H (%cs)'
           composer install --no-dev --no-interaction --prefer-dist --no-progress --no-plugins --no-scripts
       - name: PHP and template syntax
         working-directory: module
@@ -64,6 +70,9 @@ jobs:
           }
           echo 'Loaded module ', $module->customModuleVersion(), PHP_EOL;
           PHP
+      - name: Test article storage, language selection and access control
+        working-directory: module
+        run: php -d error_reporting=-1 tests/webtrees-compatibility.php ../webtrees/vendor/autoload.php
       - name: Check imported core and dependency symbols
         if: ${{ !cancelled() }}
         working-directory: module

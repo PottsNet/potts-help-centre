@@ -18,7 +18,7 @@ $selectedModulesRaw = trim((string) ($article->requires_modules ?? ''));
 $selectedModules = $selectedModulesRaw === '' ? [] : array_values(array_filter(array_map('trim', explode(',', $selectedModulesRaw))));
 $previewAudience = $article->audience === 'visitors' ? 'visitors' : 'members';
 $previewUrl = $article->block_id > 0 && $article->published && trim((string) $article->slug) !== ''
-    ? route('module', [
+    ? route(\PottsMemberHelp\Compatibility::moduleRouteName(), [
         'module' => $moduleName,
         'action' => 'Article',
         'tree' => $tree->name(),
@@ -29,14 +29,14 @@ $previewUrl = $article->block_id > 0 && $article->published && trim((string) $ar
 ?>
 
 <?= view('components/breadcrumbs', ['links' => [
-    route(\Fisharebest\Webtrees\Http\RequestHandlers\ControlPanel::class) => \Fisharebest\Webtrees\I18N::translate('Control panel'),
-    route('module', ['module' => $moduleName, 'action' => 'Admin', 'tree' => $tree->name()]) => \Fisharebest\Webtrees\I18N::translate('Potts Help Centre'),
+    route(\PottsMemberHelp\Compatibility::controlPanelRouteName()) => \Fisharebest\Webtrees\I18N::translate('Control panel'),
+    route(\PottsMemberHelp\Compatibility::moduleRouteName(), ['module' => $moduleName, 'action' => 'Admin', 'tree' => $tree->name()]) => \Fisharebest\Webtrees\I18N::translate('Potts Help Centre'),
     $title,
 ]]) ?>
 
 <h1><?= e($title) ?></h1>
 
-<form method="post" action="<?= e(route('module', ['module' => $moduleName, 'action' => 'AdminEdit', 'tree' => $tree->name(), 'block_id' => $article->block_id])) ?>">
+<form method="post" action="<?= e(route(\PottsMemberHelp\Compatibility::moduleRouteName(), ['module' => $moduleName, 'action' => 'AdminEdit', 'tree' => $tree->name(), 'block_id' => $article->block_id])) ?>">
     <?= csrf_field() ?>
 
     <div class="row g-4">
@@ -230,7 +230,7 @@ $previewUrl = $article->block_id > 0 && $article->published && trim((string) $ar
                     <?php if ($previewUrl !== '') : ?>
                         <a class="btn btn-outline-secondary w-100 mt-2" href="<?= e($previewUrl) ?>" target="_blank" rel="noopener noreferrer"><?= e(\Fisharebest\Webtrees\I18N::translate('View saved article')) ?></a>
                     <?php endif ?>
-                    <a class="btn btn-link w-100 mt-2" href="<?= e(route('module', ['module' => $moduleName, 'action' => 'Admin', 'tree' => $tree->name()])) ?>"><?= e(\Fisharebest\Webtrees\I18N::translate('Cancel')) ?></a>
+                    <a class="btn btn-link w-100 mt-2" href="<?= e(route(\PottsMemberHelp\Compatibility::moduleRouteName(), ['module' => $moduleName, 'action' => 'Admin', 'tree' => $tree->name()])) ?>"><?= e(\Fisharebest\Webtrees\I18N::translate('Cancel')) ?></a>
                 </div>
             </div>
         </div>

@@ -7,13 +7,7 @@ namespace PottsMemberHelp;
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Contracts\UserInterface;
 use Fisharebest\Webtrees\FlashMessages;
-use Fisharebest\Webtrees\Http\Exceptions\HttpAccessDeniedException;
 use Fisharebest\Webtrees\Http\Exceptions\HttpNotFoundException;
-use Fisharebest\Webtrees\Http\RequestHandlers\ContactPage;
-use Fisharebest\Webtrees\Http\RequestHandlers\ControlPanel;
-use Fisharebest\Webtrees\Http\RequestHandlers\LoginPage;
-use Fisharebest\Webtrees\Http\RequestHandlers\PasswordRequestPage;
-use Fisharebest\Webtrees\Http\RequestHandlers\TreePage;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Menu;
 use Fisharebest\Webtrees\Module\AbstractModule;
@@ -36,7 +30,7 @@ use Fisharebest\Webtrees\SiteUser;
 use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\Validator;
 use Fisharebest\Webtrees\View;
-use Illuminate\Support\Collection;
+
 use Nyholm\Psr7\Response;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -116,7 +110,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
     {
         return new Menu(
             I18N::translate('Help'),
-            route('module', [
+            route(\PottsMemberHelp\Compatibility::moduleRouteName(), [
                 'module' => $this->name(),
                 'action' => 'Show',
                 'tree' => $tree->name(),
@@ -290,7 +284,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
             }
         }
 
-        return redirect(route('module', $parameters));
+        return redirect(route(\PottsMemberHelp\Compatibility::moduleRouteName(), $parameters));
     }
 
     public function getArticleAction(ServerRequestInterface $request): ResponseInterface
@@ -326,7 +320,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
                 $parameters['audience'] = $audienceQuery;
             }
 
-            return redirect(route('module', $parameters));
+            return redirect(route(\PottsMemberHelp\Compatibility::moduleRouteName(), $parameters));
         }
 
         $categories = $this->visibleCategories($visibleArticles);
@@ -374,7 +368,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
         $vote = Validator::parsedBody($request)->string('vote');
 
         if ($slug === '' || !in_array($vote, ['yes', 'no'], true)) {
-            throw new HttpAccessDeniedException();
+            throw Compatibility::forbidden();
         }
 
         $audience = Auth::isMember($tree)
@@ -405,7 +399,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
             $_SESSION['potts_member_help_feedback'] = $feedbackSession;
         }
 
-        return redirect(route('module', [
+        return redirect(route(\PottsMemberHelp\Compatibility::moduleRouteName(), [
             'module' => $this->name(),
             'action' => 'Article',
             'tree' => $tree->name(),
@@ -425,14 +419,14 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
             $tree = $trees->get(Site::getPreference('DEFAULT_GEDCOM')) ?? $trees->first();
 
             if ($tree instanceof Tree) {
-                return redirect(route('module', [
+                return redirect(route(\PottsMemberHelp\Compatibility::moduleRouteName(), [
                     'module' => $this->name(),
                     'action' => 'Admin',
                     'tree' => $tree->name(),
                 ]));
             }
 
-            return redirect(route(ControlPanel::class));
+            return redirect(route(\PottsMemberHelp\Compatibility::controlPanelRouteName()));
         }
 
         $this->repository()->ensureSeeded($tree);
@@ -502,7 +496,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
     {
         $this->assertAdmin();
 
-        return redirect(route('module', [
+        return redirect(route(\PottsMemberHelp\Compatibility::moduleRouteName(), [
             'module' => $this->name(),
             'action' => 'Admin',
             'tree' => Validator::parsedBody($request)->string('tree'),
@@ -532,7 +526,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
             'success'
         );
 
-        return redirect(route('module', [
+        return redirect(route(\PottsMemberHelp\Compatibility::moduleRouteName(), [
             'module' => $this->name(),
             'action' => 'Admin',
             'tree' => $tree->name(),
@@ -585,7 +579,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
         $user = $this->userService()->find($userId);
 
         if (!$user instanceof UserInterface || !Auth::isMember($tree, $user)) {
-            throw new HttpAccessDeniedException();
+            throw Compatibility::forbidden();
         }
 
         $wasApproved = $user->getPreference(UserInterface::PREF_IS_ACCOUNT_APPROVED) === '1';
@@ -644,7 +638,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
         $user = $this->userService()->find($userId);
 
         if (!$user instanceof UserInterface || !Auth::isMember($tree, $user)) {
-            throw new HttpAccessDeniedException();
+            throw Compatibility::forbidden();
         }
 
         $user->setPreference($this->welcomeSentPreferenceKey($tree), (string) time());
@@ -699,7 +693,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
             'success'
         );
 
-        return redirect(route('module', [
+        return redirect(route(\PottsMemberHelp\Compatibility::moduleRouteName(), [
             'module' => $this->name(),
             'action' => 'Admin',
             'tree' => $tree->name(),
@@ -721,7 +715,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
             'success'
         );
 
-        return redirect(route('module', [
+        return redirect(route(\PottsMemberHelp\Compatibility::moduleRouteName(), [
             'module' => $this->name(),
             'action' => 'Admin',
             'tree' => $tree->name(),
@@ -785,7 +779,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
         $language = Validator::parsedBody($request)->string('language', '');
         $packs = (new BundledLanguagePacks(__DIR__ . '/resources/lang/packs'))->all();
         $pack = $packs[$language] ?? null;
-        $redirect = route('module', ['module' => $this->name(), 'action' => 'Admin', 'tree' => $tree->name()]) . '#pmh-languages';
+        $redirect = route(\PottsMemberHelp\Compatibility::moduleRouteName(), ['module' => $this->name(), 'action' => 'Admin', 'tree' => $tree->name()]) . '#pmh-languages';
         if ($pack === null) {
             FlashMessages::addMessage(I18N::translate('The bundled language pack is not available.'), 'danger');
             return redirect($redirect);
@@ -836,7 +830,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
         if (!is_array($decoded) || ($decoded['schema'] ?? '') !== 'potts-help-centre-language-pack-v1' || !is_array($decoded['articles'] ?? null)) {
             FlashMessages::addMessage(I18N::translate('The language pack is not valid.'), 'danger');
 
-            return redirect(route('module', ['module' => $this->name(), 'action' => 'Admin', 'tree' => $tree->name()]));
+            return redirect(route(\PottsMemberHelp\Compatibility::moduleRouteName(), ['module' => $this->name(), 'action' => 'Admin', 'tree' => $tree->name()]));
         }
 
         $packLanguage = $this->repository()->normaliseLanguage((string) ($decoded['language'] ?? HelpRepository::DEFAULT_LANGUAGE));
@@ -904,7 +898,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
             'success'
         );
 
-        return redirect(route('module', ['module' => $this->name(), 'action' => 'Admin', 'tree' => $tree->name()]));
+        return redirect(route(\PottsMemberHelp\Compatibility::moduleRouteName(), ['module' => $this->name(), 'action' => 'Admin', 'tree' => $tree->name()]));
     }
 
     public function getAdminEditAction(ServerRequestInterface $request): ResponseInterface
@@ -969,7 +963,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
 
         $title = trim(Validator::parsedBody($request)->string('title'));
         if ($title === '') {
-            throw new HttpAccessDeniedException();
+            throw Compatibility::forbidden();
         }
 
         $category = Validator::parsedBody($request)->string('category');
@@ -1017,7 +1011,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
             'block_order' => Validator::parsedBody($request)->integer('block_order', 1),
         ], $blockId);
 
-        return redirect(route('module', [
+        return redirect(route(\PottsMemberHelp\Compatibility::moduleRouteName(), [
             'module' => $this->name(),
             'action' => 'Admin',
             'tree' => $tree->name(),
@@ -1031,7 +1025,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
         $blockId = Validator::queryParams($request)->integer('block_id');
         $this->repository()->delete($tree, $blockId);
 
-        return redirect(route('module', [
+        return redirect(route(\PottsMemberHelp\Compatibility::moduleRouteName(), [
             'module' => $this->name(),
             'action' => 'Admin',
             'tree' => $tree->name(),
@@ -1323,7 +1317,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
     /** @return Collection<int,object> */
     private function welcomeEmailUsers(Tree $tree): Collection
     {
-        return $this->userService()->all()
+        return (new Collection(iterator_to_array($this->userService()->all())))
             ->filter(static fn (UserInterface $user): bool => Auth::isMember($tree, $user))
             ->sortByDesc(static fn (UserInterface $user): int => (int) $user->getPreference(UserInterface::PREF_TIMESTAMP_REGISTERED))
             ->map(function (UserInterface $user) use ($tree): object {
@@ -1421,15 +1415,15 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
             '{tree}' => $tree->title(),
             '{role}' => $this->welcomeRoleLabel($tree, $recipient),
             '{admin_name}' => $admin->realName(),
-            '{login_url}' => route(LoginPage::class, ['tree' => $tree->name()]),
-            '{help_url}' => route('module', [
+            '{login_url}' => route(Compatibility::loginRouteName(), ['tree' => $tree->name()]),
+            '{help_url}' => route(\PottsMemberHelp\Compatibility::moduleRouteName(), [
                 'module' => $this->name(),
                 'action' => 'Show',
                 'tree' => $tree->name(),
                 'audience' => HelpRepository::AUDIENCE_MEMBERS,
             ]),
-            '{password_reset_url}' => route(PasswordRequestPage::class, ['tree' => $tree->name()]),
-            '{tree_url}' => route(TreePage::class, ['tree' => $tree->name()]),
+            '{password_reset_url}' => route(Compatibility::passwordRequestRouteName(), ['tree' => $tree->name()]),
+            '{tree_url}' => route(Compatibility::treePageRouteName(), ['tree' => $tree->name()]),
         ];
     }
 
@@ -1441,7 +1435,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
 
     private function adminRedirect(Tree $tree): ResponseInterface
     {
-        return redirect(route('module', [
+        return redirect(route(\PottsMemberHelp\Compatibility::moduleRouteName(), [
             'module' => $this->name(),
             'action' => 'Admin',
             'tree' => $tree->name(),
@@ -1486,7 +1480,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
 
             $article = $articles->get($translationKey);
             $links[$context] = [
-                'url' => route('module', [
+                'url' => route(\PottsMemberHelp\Compatibility::moduleRouteName(), [
                     'module' => $this->name(),
                     'action' => 'Article',
                     'tree' => $tree->name(),
@@ -1617,7 +1611,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
             return '';
         }
 
-        $articleUrl = route('module', [
+        $articleUrl = route(\PottsMemberHelp\Compatibility::moduleRouteName(), [
             'module' => $this->name(),
             'action' => 'Article',
             'tree' => $tree->name(),
@@ -1628,7 +1622,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
             (string) $article->title
         );
 
-        return route(ContactPage::class, [
+        return route(Compatibility::contactRouteName(), [
             'tree' => $tree->name(),
             'to' => $contact->userName(),
             'subject' => I18N::translate('Help Centre question: %s', (string) $article->title),
@@ -1667,7 +1661,7 @@ final class PottsMemberHelp extends AbstractModule implements ModuleMenuInterfac
     private function assertAdmin(): void
     {
         if (!Auth::isAdmin()) {
-            throw new HttpAccessDeniedException();
+            throw Compatibility::forbidden();
         }
     }
 

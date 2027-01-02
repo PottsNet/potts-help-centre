@@ -6,7 +6,7 @@ namespace PottsMemberHelp;
 
 use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Tree;
-use Illuminate\Support\Collection;
+
 use stdClass;
 
 use function array_filter;
@@ -228,7 +228,7 @@ final class HelpRepository
     public function seedRc2Enhancements(Tree $tree): array
     {
         $stored = $this->storedArticles($tree)->keyBy('slug');
-        $defaults = collect($this->defaults())->keyBy(static fn (array $article): string => (string) ($article['slug'] ?? ''));
+        $defaults = (new Collection($this->defaults()))->keyBy(static fn (array $article): string => (string) ($article['slug'] ?? ''));
         $content = 0;
         $links = 0;
         $oldBodies = [
@@ -266,7 +266,7 @@ final class HelpRepository
             ->filter()
             ->all();
 
-        return collect($this->defaults())
+        return (new Collection($this->defaults()))
             ->filter(fn (array $article): bool => !in_array($this->normaliseSlug((string) ($article['slug'] ?? $article['title'] ?? '')), $existingSlugs, true))
             ->count();
     }
@@ -329,7 +329,7 @@ final class HelpRepository
         $stored = $this->storedArticles($tree);
 
         if ($stored->isEmpty()) {
-            $stored = collect($this->defaults())->map(function (array $article, int $index): object {
+            $stored = (new Collection($this->defaults()))->map(function (array $article, int $index): object {
                 $row = (object) $article;
                 $row->block_id = 0;
                 $row->block_order = (int) ($article['block_order'] ?? $index + 1);
@@ -441,11 +441,11 @@ final class HelpRepository
         $blockOrder = max(1, (int) ($data['block_order'] ?? 1));
 
         if ($blockId > 0) {
-            $owned = DB::table('block')
-                ->where('block_id', '=', $blockId)
-                ->where('module_name', '=', $this->moduleName)
-                ->where('gedcom_id', '=', $tree->id())
-                ->exists();
+            $owned = Compatibility::query('block')
+                ->whereEqual('block_id', $blockId)
+                ->whereEqual('module_name', $this->moduleName)
+                ->whereEqual('gedcom_id', $tree->id())
+                ->select('block_id')->exists();
 
             if (!$owned) {
                 $blockId = 0;
@@ -453,15 +453,14 @@ final class HelpRepository
         }
 
         if ($blockId === 0) {
-            DB::table('block')->insert([
+            $blockId = Compatibility::query('block')->insertGetId([
                 'gedcom_id' => $tree->id(),
                 'module_name' => $this->moduleName,
                 'block_order' => $blockOrder,
-            ]);
-            $blockId = DB::lastInsertId();
+            ], 'block_id');
         } else {
-            DB::table('block')
-                ->where('block_id', '=', $blockId)
+            Compatibility::query('block')
+                ->whereEqual('block_id', $blockId)
                 ->update(['block_order' => $blockOrder]);
         }
 
@@ -519,45 +518,45 @@ final class HelpRepository
 
     public function delete(Tree $tree, int $blockId): void
     {
-        $owned = DB::table('block')
-            ->where('block_id', '=', $blockId)
-            ->where('module_name', '=', $this->moduleName)
-            ->where('gedcom_id', '=', $tree->id())
-            ->exists();
+        $owned = Compatibility::query('block')
+            ->whereEqual('block_id', $blockId)
+            ->whereEqual('module_name', $this->moduleName)
+            ->whereEqual('gedcom_id', $tree->id())
+            ->select('block_id')->exists();
 
         if (!$owned) {
             return;
         }
 
-        DB::table('block_setting')->where('block_id', '=', $blockId)->delete();
-        DB::table('block')->where('block_id', '=', $blockId)->delete();
+        Compatibility::query('block_setting')->whereEqual('block_id', $blockId)->delete();
+        Compatibility::query('block')->whereEqual('block_id', $blockId)->delete();
     }
 
     public function nextOrder(Tree $tree): int
     {
-        return 1 + (int) DB::table('block')
-            ->where('module_name', '=', $this->moduleName)
-            ->where('gedcom_id', '=', $tree->id())
-            ->max('block_order');
+        return 1 + (int) Compatibility::query('block')
+            ->whereEqual('module_name', $this->moduleName)
+            ->whereEqual('gedcom_id', $tree->id())
+            ->orderBy('block_order', 'desc')->value('block_order');
     }
 
     /** @return Collection<int,object> */
     private function storedArticles(Tree $tree): Collection
     {
-        $blocks = DB::table('block')
-            ->where('module_name', '=', $this->moduleName)
-            ->where('gedcom_id', '=', $tree->id())
+        $blocks = Compatibility::query('block')
+            ->whereEqual('module_name', $this->moduleName)
+            ->whereEqual('gedcom_id', $tree->id())
             ->orderBy('block_order')
-            ->get();
+            ->select('*')->get();
 
         if ($blocks->isEmpty()) {
-            return collect();
+            return new Collection();
         }
 
         $ids = $blocks->pluck('block_id')->map(static fn ($id): int => (int) $id)->all();
-        $settings = DB::table('block_setting')
+        $settings = Compatibility::query('block_setting')
             ->whereIn('block_id', $ids)
-            ->get()
+            ->select('*')->get()
             ->groupBy(static fn (object $row): int => (int) $row->block_id);
 
         return $blocks->map(function (object $block) use ($settings): object {
@@ -587,7 +586,7 @@ final class HelpRepository
             $article->bundled_pack_hash = '';
             $article->is_default = false;
 
-            foreach ($settings->get($article->block_id, collect()) as $setting) {
+            foreach ($settings->get($article->block_id, new Collection()) as $setting) {
                 $name = (string) $setting->setting_name;
                 $value = (string) $setting->setting_value;
 
@@ -612,12 +611,12 @@ final class HelpRepository
 
     private function setSetting(int $blockId, string $name, string $value): void
     {
-        DB::table('block_setting')
-            ->where('block_id', '=', $blockId)
-            ->where('setting_name', '=', $name)
+        Compatibility::query('block_setting')
+            ->whereEqual('block_id', $blockId)
+            ->whereEqual('setting_name', $name)
             ->delete();
 
-        DB::table('block_setting')->insert([
+        Compatibility::query('block_setting')->insert([
             'block_id' => $blockId,
             'setting_name' => $name,
             'setting_value' => $value,
